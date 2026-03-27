@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Venyoo | Upfront Scalability Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+        }
+        .input-range {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+        }
+        .input-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #4f46e5;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+    </style>
+    <!-- Chosen Palette: Slate & Indigo. Focus on scalability and high-volume financial modeling. -->
+    <!-- Application Structure Plan: Financial simulator focused on Volume Economics. Layout: Navigation -> Parameters (including Volume) -> Global KPI Cards -> Cumulative Volume Profit Chart -> Detailed Calculation Guide. -->
+    <!-- Visualization & Content Choices: Line chart showing total cohort profit over 12 months. Calculation cards now display total investment (CPA * Clients) to highlight the cash burn risk. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+
+    <nav class="bg-white border-b border-slate-200 py-4 mb-8 shadow-sm">
+        <div class="max-w-6xl mx-auto px-6 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded flex items-center justify-center text-white font-bold text-xl">V</div>
+                <span class="text-xl font-bold tracking-tight">Venyoo <span class="text-slate-400 font-normal">Lab</span></span>
+            </div>
+            <div class="text-xs font-bold text-indigo-500 bg-indigo-50 px-2 py-1 rounded uppercase tracking-widest">Scalability & Volume Model</div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            
+            <!-- LEFT: CONTROLS -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold mb-6 flex items-center">
+                        <span class="mr-2">📊</span> Параметры кампании
+                    </h2>
+                    
+                    <div class="space-y-6">
+                        <!-- Number of Clients -->
+                        <div class="p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-bold text-indigo-900">Кол-во клиентов</label>
+                                <input type="number" id="clients-num" value="1000" class="w-20 text-right bg-transparent font-bold text-indigo-700 outline-none">
+                            </div>
+                            <input type="range" min="1" max="5000" step="10" value="1000" class="input-range" id="clients-input">
+                            <p class="text-[10px] text-indigo-400 mt-2 uppercase font-bold tracking-tighter">Масштаб когорты</p>
+                        </div>
+
+                        <!-- CPA -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-semibold text-slate-600">Выплата (CPA)</label>
+                                <span id="cpa-val" class="px-2 py-1 bg-slate-100 text-slate-700 rounded font-bold text-sm">3500 ₽</span>
+                            </div>
+                            <input type="range" min="2000" max="5000" step="100" value="3500" class="input-range" id="cpa-input">
+                        </div>
+
+                        <!-- ARPU -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-semibold text-slate-600">Средний чек (ARPU)</label>
+                                <span id="arpu-val" class="px-2 py-1 bg-slate-100 text-slate-700 rounded font-bold text-sm">1200 ₽</span>
+                            </div>
+                            <input type="range" min="200" max="2000" step="50" value="1200" class="input-range" id="arpu-input">
+                        </div>
+
+                        <!-- Retention -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-semibold text-slate-600">Retention (мес.)</label>
+                                <span id="ret-val" class="px-2 py-1 bg-slate-100 text-slate-700 rounded font-bold text-sm">40%</span>
+                            </div>
+                            <input type="range" min="5" max="95" step="5" value="40" class="input-range" id="ret-input">
+                        </div>
+
+                        <!-- COGS -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-sm font-semibold text-slate-600">Расходы (COGS %)</label>
+                                <span id="cog-val" class="px-2 py-1 bg-slate-100 text-slate-700 rounded font-bold text-sm">5%</span>
+                            </div>
+                            <input type="range" min="0" max="50" step="1" value="5" class="input-range" id="cog-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
+                    <div class="text-xs font-bold text-slate-400 uppercase mb-4 tracking-widest">Инвестиционный профиль</div>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-end">
+                            <span class="text-sm text-slate-500">Общие выплаты (Burn):</span>
+                            <span id="total-burn" class="font-bold text-rose-500 text-lg">3.5 млн ₽</span>
+                        </div>
+                        <div class="flex justify-between items-end">
+                            <span class="text-sm text-slate-500">Окупаемость (PBP):</span>
+                            <span id="res-pbp" class="font-bold text-slate-900 text-lg">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: VISUALIZATION & RESULTS -->
+            <div class="lg:col-span-8 space-y-6">
+                
+                <!-- Main KPI Cards (Volume Focused) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs font-bold text-slate-400 uppercase mb-1 tracking-wider">Итого выручка (12 мес)</div>
+                        <div id="res-ltv-total" class="text-3xl font-black text-slate-900">12 450 000 ₽</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Чистый доход без учета CPA</div>
+                    </div>
+                    <div class="bg-indigo-600 p-6 rounded-xl shadow-lg text-white">
+                        <div class="text-xs font-bold text-indigo-200 uppercase mb-1 tracking-wider">Чистая прибыль когорты (12 мес)</div>
+                        <div id="res-profit-total" class="text-3xl font-black">+4 200 000 ₽</div>
+                        <div class="text-[10px] text-indigo-300 mt-1">Итоговый финансовый результат</div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold mb-6">Динамика прибыли всей когорты (млн ₽)</h3>
+                    <div class="chart-container">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Formula Section -->
+                <div class="bg-slate-100 p-8 rounded-2xl border border-slate-200">
+                    <h3 class="text-lg font-bold mb-4">Математика Масштаба</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm text-slate-600">
+                        <div>
+                            <p class="font-bold text-slate-900 mb-2">Общий Кассовый Разрыв (Burn)</p>
+                            <p class="mb-4">Это сумма, которую нужно иметь на счету в момент запуска партнерки.</p>
+                            <div class="p-3 bg-white rounded border border-slate-300 font-mono text-xs">
+                                Burn = CPA × Число Клиентов
+                            </div>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-900 mb-2">Итоговая Прибыль</p>
+                            <p class="mb-4">Разница между чистым доходом всей группы и затратами на партнеров.</p>
+                            <div class="p-3 bg-white rounded border border-slate-300 font-mono text-xs">
+                                NetCohort = (NetRev_unit × N) - Burn
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = {
+                clients_range: document.getElementById('clients-input'),
+                clients_num: document.getElementById('clients-num'),
+                cpa: document.getElementById('cpa-input'),
+                arpu: document.getElementById('arpu-input'),
+                ret: document.getElementById('ret-input'),
+                cog: document.getElementById('cog-input')
+            };
+
+            const displays = {
+                cpa: document.getElementById('cpa-val'),
+                arpu: document.getElementById('arpu-val'),
+                ret: document.getElementById('ret-val'),
+                cog: document.getElementById('cog-val'),
+                pbp: document.getElementById('res-pbp'),
+                ltv_total: document.getElementById('res-ltv-total'),
+                profit_total: document.getElementById('res-profit-total'),
+                total_burn: document.getElementById('total-burn')
+            };
+
+            let mainChart;
+
+            function formatMillions(val) {
+                if (Math.abs(val) >= 1000000) {
+                    return (val / 1000000).toFixed(2) + ' млн';
+                }
+                return val.toLocaleString();
+            }
+
+            function initChart() {
+                const ctx = document.getElementById('mainChart').getContext('2d');
+                mainChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['0', '1м', '2м', '3м', '4м', '5м', '6м', '7м', '8м', '9м', '10м', '11м', '12м'],
+                        datasets: [{
+                            label: 'Результат (₽)',
+                            data: [],
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.05)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#fff',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => ` Баланс: ${ctx.parsed.y.toLocaleString()} ₽`
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                grid: { color: '#f1f5f9' },
+                                border: { display: false },
+                                ticks: { callback: (val) => formatMillions(val) }
+                            },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            function syncInputs(e) {
+                if (e.target === inputs.clients_range) {
+                    inputs.clients_num.value = inputs.clients_range.value;
+                } else {
+                    inputs.clients_range.value = inputs.clients_num.value;
+                }
+                update();
+            }
+
+            function update() {
+                const numClients = parseInt(inputs.clients_num.value) || 0;
+                const cpa = parseInt(inputs.cpa.value);
+                const arpu = parseInt(inputs.arpu.value);
+                const ret = parseInt(inputs.ret.value) / 100;
+                const cog = parseInt(inputs.cog.value) / 100;
+
+                displays.cpa.textContent = cpa.toLocaleString() + ' ₽';
+                displays.arpu.textContent = arpu.toLocaleString() + ' ₽';
+                displays.ret.textContent = (ret * 100).toFixed(0) + '%';
+                displays.cog.textContent = (cog * 100).toFixed(0) + '%';
+                
+                const totalBurn = cpa * numClients;
+                displays.total_burn.textContent = formatMillions(totalBurn) + ' ₽';
+
+                let cumulativeProfitUnit = -cpa;
+                let chartDataVolume = [Math.round(cumulativeProfitUnit * numClients)];
+                let ltvUnit = 0;
+                let pbp = 0;
+                let margin = 1 - cog;
+
+                for (let m = 1; m <= 12; m++) {
+                    const monthlyRev = arpu * Math.pow(ret, m - 1);
+                    ltvUnit += monthlyRev;
+                    cumulativeProfitUnit += monthlyRev * margin;
+                    chartDataVolume.push(Math.round(cumulativeProfitUnit * numClients));
+                    
+                    if (cumulativeProfitUnit >= 0 && pbp === 0) {
+                        pbp = m;
+                    }
+                }
+
+                displays.pbp.textContent = pbp === 0 ? 'Никогда' : `${pbp} мес.`;
+                displays.pbp.className = pbp === 0 ? 'font-bold text-rose-500 text-lg' : 'font-bold text-slate-900 text-lg';
+                
+                const totalLtv = Math.round(ltvUnit * numClients * margin);
+                displays.ltv_total.textContent = totalLtv.toLocaleString() + ' ₽';
+                
+                const finalProfitTotal = Math.round(cumulativeProfitUnit * numClients);
+                displays.profit_total.textContent = (finalProfitTotal > 0 ? '+' : '') + finalProfitTotal.toLocaleString() + ' ₽';
+                displays.profit_total.className = finalProfitTotal > 0 ? 'text-3xl font-black text-white' : 'text-3xl font-black text-rose-200';
+
+                mainChart.data.datasets[0].data = chartDataVolume;
+                mainChart.data.datasets[0].borderColor = finalProfitTotal > 0 ? '#10b981' : '#ef4444';
+                mainChart.update();
+            }
+
+            initChart();
+            inputs.clients_range.addEventListener('input', syncInputs);
+            inputs.clients_num.addEventListener('input', syncInputs);
+            [inputs.cpa, inputs.arpu, inputs.ret, inputs.cog].forEach(i => i.addEventListener('input', update));
+            
+            update();
+        });
+    </script>
+</body>
+</html>
